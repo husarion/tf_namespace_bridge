@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.8)
+cmake_minimum_required(VERSION 3.20)
 project(tf_namespace_bridge)
 
 if(NOT CMAKE_CXX_STANDARD)
@@ -25,7 +25,7 @@ generate_parameter_library(tf_namespace_bridge_parameters
 # parents.
 add_library(frame_filter STATIC src/frame_filter.cpp)
 target_include_directories(frame_filter PUBLIC include)
-ament_target_dependencies(frame_filter tf2_msgs)
+target_link_libraries(frame_filter PUBLIC tf2_msgs::tf2_msgs)
 # Also linked into the SHARED tf_namespace_bridge_component below.
 set_target_properties(frame_filter PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
@@ -33,17 +33,17 @@ set_target_properties(frame_filter PROPERTIES POSITION_INDEPENDENT_CODE ON)
 add_executable(multi_tf_namespace_bridge src/multi_tf_namespace_bridge.cpp
                                          src/multi_tf_namespace_bridge_node.cpp)
 target_include_directories(multi_tf_namespace_bridge PRIVATE include)
-target_link_libraries(multi_tf_namespace_bridge frame_filter
-                      multi_tf_namespace_bridge_parameters)
-ament_target_dependencies(multi_tf_namespace_bridge rclcpp tf2_msgs)
+target_link_libraries(
+  multi_tf_namespace_bridge frame_filter multi_tf_namespace_bridge_parameters
+  rclcpp::rclcpp tf2_msgs::tf2_msgs)
 
 # tf_namespace_bridge
 add_executable(tf_namespace_bridge src/tf_namespace_bridge.cpp
                                    src/tf_namespace_bridge_node.cpp)
 target_include_directories(tf_namespace_bridge PRIVATE include)
-target_link_libraries(tf_namespace_bridge frame_filter
-                      tf_namespace_bridge_parameters)
-ament_target_dependencies(tf_namespace_bridge rclcpp tf2_msgs)
+target_link_libraries(
+  tf_namespace_bridge frame_filter tf_namespace_bridge_parameters
+  rclcpp::rclcpp tf2_msgs::tf2_msgs)
 
 # tf_namespace_bridge component (loadable into a component_container)
 add_library(
@@ -51,10 +51,9 @@ add_library(
   src/tf_namespace_bridge.cpp
   src/tf_namespace_bridge_component_registration.cpp)
 target_include_directories(tf_namespace_bridge_component PRIVATE include)
-target_link_libraries(tf_namespace_bridge_component frame_filter
-                      tf_namespace_bridge_parameters)
-ament_target_dependencies(tf_namespace_bridge_component rclcpp
-                          rclcpp_components tf2_msgs)
+target_link_libraries(
+  tf_namespace_bridge_component frame_filter tf_namespace_bridge_parameters
+  rclcpp::rclcpp rclcpp_components::component tf2_msgs::tf2_msgs)
 rclcpp_components_register_node(
   tf_namespace_bridge_component PLUGIN "tf_namespace_bridge::TfNamespaceBridge"
   EXECUTABLE tf_namespace_bridge_component_node)
@@ -82,20 +81,19 @@ if(BUILD_TESTING)
     test_multi_tf_namespace_bridge test/test_multi_tf_namespace_bridge.cpp
     src/multi_tf_namespace_bridge.cpp ENV ${TEST_ENV})
   target_include_directories(test_multi_tf_namespace_bridge PRIVATE include)
-  target_link_libraries(test_multi_tf_namespace_bridge frame_filter
-                        multi_tf_namespace_bridge_parameters)
-  ament_target_dependencies(test_multi_tf_namespace_bridge rclcpp tf2_msgs)
+  target_link_libraries(
+    test_multi_tf_namespace_bridge frame_filter
+    multi_tf_namespace_bridge_parameters rclcpp::rclcpp tf2_msgs::tf2_msgs)
 
   ament_add_gtest(test_tf_namespace_bridge test/test_tf_namespace_bridge.cpp
                   src/tf_namespace_bridge.cpp ENV ${TEST_ENV})
   target_include_directories(test_tf_namespace_bridge PRIVATE include)
-  target_link_libraries(test_tf_namespace_bridge frame_filter
-                        tf_namespace_bridge_parameters)
-  ament_target_dependencies(test_tf_namespace_bridge rclcpp tf2_msgs)
+  target_link_libraries(
+    test_tf_namespace_bridge frame_filter tf_namespace_bridge_parameters
+    rclcpp::rclcpp tf2_msgs::tf2_msgs)
 
   ament_add_gtest(test_frame_filter test/test_frame_filter.cpp)
   target_link_libraries(test_frame_filter frame_filter)
-  ament_target_dependencies(test_frame_filter tf2_msgs)
 endif()
 
 ament_package()
